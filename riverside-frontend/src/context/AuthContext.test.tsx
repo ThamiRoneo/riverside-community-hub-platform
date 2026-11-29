@@ -12,6 +12,7 @@ import { AuthProvider, useAuth } from "./AuthContext";
 
 const apiGet = vi.fn();
 const apiPost = vi.fn();
+const loginResult = vi.fn();
 
 vi.mock("../lib/api", () => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
@@ -51,7 +52,10 @@ function Probe() {
   return (
     <div>
       <span data-testid="name">{user?.fullName ?? "none"}</span>
-      <button type="button" onClick={() => void login("a@b.com", "pw")}>
+      <button
+        type="button"
+        onClick={() => void login("a@b.com", "pw").then(loginResult)}
+      >
         sign in
       </button>
     </div>
@@ -98,6 +102,28 @@ describe("AuthContext profile refresh", () => {
       (call) => call[0] === "/profile/me",
     );
     expect(profileCalls).toHaveLength(1);
+  });
+
+  it("returns the authenticated user so callers can route by role", async () => {
+    apiPost.mockResolvedValue({
+      session: { access_token: "tok", refresh_token: "ref" },
+      user: {
+        id: "u-1",
+        email: "aisha@riverside.example",
+        role: "staff",
+        full_name: "Aisha Khan",
+      },
+    });
+
+    renderContext();
+
+    await act(async () => {
+      screen.getByRole("button", { name: /sign in/i }).click();
+    });
+
+    expect(loginResult).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "u-1", role: "staff" }),
+    );
   });
 
   it("updates the displayed name when the profile differs", async () => {
