@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import type { PostgrestError } from "@supabase/supabase-js";
 import { describe, test } from "node:test";
 import { dayBounds, overlaps } from "../src/lib/dates";
 import { csvCell, csvDocument } from "../src/lib/csv";
-import { pagination } from "../src/lib/pagination";
+import { fetchAllRows, pagination } from "../src/lib/pagination";
+
+const dbError = (code: string) =>
+  ({ code, message: "db error", details: "", hint: "" }) as unknown as PostgrestError;
 
 describe("dates", () => {
   test("dayBounds returns UTC bounds for valid date", () => {
@@ -50,6 +54,40 @@ describe("csv", () => {
   test("csvDocument joins rows", () => {
     const doc = csvDocument(["a", "b"], ['"1","2"']);
     assert.equal(doc, 'a,b\n"1","2"');
+  });
+});
+
+/** Stands in for a Supabase builder whose range() replaces offset/limit. */
+class PagedQuery {
+  constructor(private readonly total: number) {}
+
+  async range(from: number, to: number) {
+    const count = Math.min(to - from + 1, Math.max(0, this.total - from));
+    return {
+      data: Array.from({ length: count }, (_, index) => ({ id: from + index })),
+      error: null,
+    };
+  }
+}
+
+describe("fetchAllRows", () => {
+  test("pages past the 1000-row PostgREST cap", async () => {
+    const result = await fetchAllRows<{ id: number }>(new PagedQuery(2500));
+    assert.equal(result.error, null);
+    assert.equal(result.data.length, 2500);
+    assert.equal(result.data[0].id, 0);
+    assert.equal(result.data[2499].id, 2499);
+  });
+
+  test("stops on a short page and surfaces query errors", async () => {
+    const empty = await fetchAllRows<{ id: number }>(new PagedQuery(0));
+    assert.equal(empty.data.length, 0);
+
+    const failed = await fetchAllRows<{ id: number }>({
+      range: async () => ({ data: null, error: dbError("500") }),
+    });
+    assert.ok(failed.error);
+    assert.deepEqual(failed.data, []);
   });
 });
 
