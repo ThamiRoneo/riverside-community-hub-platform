@@ -5,7 +5,10 @@ import { requireAuth } from "../middleware/auth";
 import { requireRole } from "../middleware/roles";
 import { requireUuidParam } from "../middleware/params";
 import { requireReauth } from "../middleware/reauth";
-import { MemberUpdateSchema } from "../validation/schemas";
+import {
+  MemberTierUpdateSchema,
+  MemberUpdateSchema,
+} from "../validation/schemas";
 
 const router = Router();
 
@@ -125,12 +128,12 @@ router.get("/:id", requireAuth, requireRole("staff", "admin"), requireUuidParam,
 // PATCH /api/members/:id/tier
 router.patch("/:id/tier", requireAuth, requireRole("admin"), requireUuidParam, async (req, res) => {
   
-  const { membership_tier, membership_expires_at } = req.body;
-  
-  if (!membership_tier || !membership_expires_at) {
-    return res.status(400).json({ error: "membership_tier and membership_expires_at are required" });
+  const result = MemberTierUpdateSchema.safeParse(req.body);
+  if (!result.success) {
+    return res.status(400).json({ error: "Invalid membership tier or expiry date" });
   }
-  
+  const { membership_tier, membership_expires_at } = result.data;
+
   const { data, error } = await supabaseAdmin
     .from("profiles")
     .update({ membership_tier, membership_expires_at })
