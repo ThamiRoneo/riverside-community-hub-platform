@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { asyncRouter } from "../lib/async-handler";
 import { supabaseAdmin } from "../config/supabase";
 import { sendRowError } from "../lib/http";
 import { requireAuth } from "../middleware/auth";
@@ -7,7 +7,7 @@ import { requireReauth } from "../middleware/reauth";
 import { requireRole } from "../middleware/roles";
 import { StaffInviteSchema } from "../validation/schemas";
 
-const router = Router();
+const router = asyncRouter();
 
 // GET /api/staff
 // Contract grants this to admins only and defines the shape as

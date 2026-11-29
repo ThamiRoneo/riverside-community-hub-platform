@@ -1,10 +1,10 @@
-import { Router } from "express";
+import { asyncRouter } from "../lib/async-handler";
 import { supabaseAdmin } from "../config/supabase";
 import { csvCell, csvDocument } from "../lib/csv";
 import { requireAuth } from "../middleware/auth";
 import { requireRole } from "../middleware/roles";
 
-const router = Router();
+const router = asyncRouter();
 
 /** Contract section 4: query {date_range, compare_with?}. */
 const RANGES = ["week", "month", "quarter", "year"] as const;

@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { asyncRouter } from "../lib/async-handler";
 import { supabaseAdmin } from "../config/supabase";
 import { findApprovedOverlaps } from "../lib/bookings";
 import { dayBounds, overlaps } from "../lib/dates";
@@ -14,7 +14,7 @@ import {
   BookingRejectSchema,
 } from "../validation/schemas";
 
-const router = Router();
+const router = asyncRouter();
 
 type BookingRow = Record<string, any> & {
   resource_id: string | null;

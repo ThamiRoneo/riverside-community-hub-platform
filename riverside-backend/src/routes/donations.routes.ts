@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
-import { Router } from "express";
+import { asyncRouter } from "../lib/async-handler";
 import { supabaseAdmin } from "../config/supabase";
 import { csvCell, csvDocument } from "../lib/csv";
-import { applyDonationFilters, donationFilterError, endOfDay } from "../lib/donations/filters";
+import { applyDonationFilters, donationFilterError } from "../lib/donations/filters";
 import { pagination } from "../lib/pagination";
 import { isForeignKeyViolation, sendRowError } from "../lib/http";
 import { attachUserIfPresent, requireAuth } from "../middleware/auth";
@@ -10,7 +10,7 @@ import { requireUuidParam } from "../middleware/params";
 import { requireRole } from "../middleware/roles";
 import { DonationCreateSchema } from "../validation/schemas";
 
-const router = Router();
+const router = asyncRouter();
 
 // Must stay in sync with the public.donation_type and public.donation_status
 // enums as reconciled in migration 0005.
