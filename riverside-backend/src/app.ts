@@ -13,26 +13,29 @@ import reportsRoutes from "./routes/reports.routes";
 import staffRoutes from "./routes/staff.routes";
 import notificationsRoutes from "./routes/notifications.routes";
 import profileRoutes from "./routes/profile.routes";
+import { corsOrigins } from "./config/cors";
+import { apiLimiter, authLimiter } from "./middleware/rate-limit";
 
 const app = express();
 
-app.use(helmet());
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
-  : "*";
+// Vercel terminates TLS and supplies X-Forwarded-For; without this every
+// visitor would share one rate-limit bucket.
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
+app.use(helmet());
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: corsOrigins(process.env),
     credentials: true,
   }),
 );
+app.use(apiLimiter);
 app.use(express.json());
 app.use(morgan("dev"));
 
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/members", membersRoutes);
 app.use("/api/bookings", bookingsRoutes);
