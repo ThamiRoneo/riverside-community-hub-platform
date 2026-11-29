@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "lint": "eslint . --ext .ts",
     "typecheck": "tsc -p tsconfig.test.json",
+    "test:unit": "node --test -r ts-node/register test/lib-utils.test.ts",
     "pretest": "npm run typecheck",
     "test": "node --test -r ts-node/register test/*.test.ts"
   },

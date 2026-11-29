@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { Router } from "express";
 import { supabaseAdmin } from "../config/supabase";
 import { csvCell, csvDocument } from "../lib/csv";
-import { applyDonationFilters, donationFilterError, endOfDay } from "../lib/donations/filters";
+import { applyDonationFilters, donationFilterError } from "../lib/donations/filters";
 import { pagination } from "../lib/pagination";
 import { isForeignKeyViolation, sendRowError } from "../lib/http";
 import { attachUserIfPresent, requireAuth } from "../middleware/auth";
