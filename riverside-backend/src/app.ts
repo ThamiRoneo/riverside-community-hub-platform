@@ -13,6 +13,7 @@ import reportsRoutes from "./routes/reports.routes";
 import staffRoutes from "./routes/staff.routes";
 import notificationsRoutes from "./routes/notifications.routes";
 import profileRoutes from "./routes/profile.routes";
+import { malformedJsonHandler } from "./middleware/json-error";
 
 const app = express();
 
@@ -28,6 +29,7 @@ app.use(
   }),
 );
 app.use(express.json());
+app.use(malformedJsonHandler);
 app.use(morgan("dev"));
 
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
