@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { asyncRouter } from "../lib/async-handler";
 import { supabaseAdmin } from "../config/supabase";
 import { bookingsWithin, resourceBookingsWithin } from "../lib/bookings";
 import { dayBounds, overlaps } from "../lib/dates";
@@ -19,7 +19,7 @@ import {
   ResourceUpdateSchema,
 } from "../validation/schemas";
 
-const router = Router();
+const router = asyncRouter();
 
 // Riverside opens at 09:00 and closes at 17:00, so a day is eight hourly
 // slots. Nothing in the contract carries per-resource hours, so the grid is

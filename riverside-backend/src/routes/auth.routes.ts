@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { asyncRouter } from "../lib/async-handler";
 import { supabaseAdmin, supabasePublic } from "../config/supabase";
 import { requireAuth } from "../middleware/auth";
 import { issueReauthToken, REAUTH_TTL_MS } from "../middleware/reauth";
@@ -8,7 +8,7 @@ import {
   ReauthenticateSchema,
 } from "../validation/schemas";
 
-const router = Router();
+const router = asyncRouter();
 
 // GET /me - get current authenticated user
 router.get("/me", requireAuth, (req, res) => {

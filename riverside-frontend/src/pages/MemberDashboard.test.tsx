@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import MemberDashboard from "./MemberDashboard";
@@ -77,9 +78,6 @@ async function chooseBookingWindow(
   startLocal = "2026-10-06T10:00",
   endLocal = "2026-10-06T11:00",
 ) {
-  // user-event is imported inside the helper rather than at the top so the
-  // fake-timers check it runs stays the last thing that happens in the file.
-  const { default: userEvent } = await import("@testing-library/user-event");
   const user = userEvent.setup();
   render(<MemberDashboard />);
   // The resource options only exist once the catalogue has loaded, so wait for
@@ -89,8 +87,15 @@ async function chooseBookingWindow(
     screen.getByLabelText(/choose a room or equipment/i),
     "res-1",
   );
-  await user.type(screen.getByLabelText(/start time/i), startLocal);
-  await user.type(screen.getByLabelText(/end time/i), endLocal);
+  // Typing into datetime-local inputs fires a key event per character and makes
+  // these tests flaky under load. The component only reads the final value, so
+  // set it directly.
+  fireEvent.change(screen.getByLabelText(/start time/i), {
+    target: { value: startLocal },
+  });
+  fireEvent.change(screen.getByLabelText(/end time/i), {
+    target: { value: endLocal },
+  });
   return user;
 }
 
@@ -167,7 +172,9 @@ describe("MemberDashboard availability", () => {
     const submit = screen.getByRole("button", { name: /request booking/i });
     expect(submit).toBeEnabled();
 
-    await user.type(screen.getByLabelText(/purpose/i), "Community meeting");
+    fireEvent.change(screen.getByLabelText(/purpose/i), {
+      target: { value: "Community meeting" },
+    });
     await user.click(submit);
 
     await waitFor(() => {

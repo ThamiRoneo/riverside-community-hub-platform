@@ -1,10 +1,10 @@
-import { Router } from "express";
+import { asyncRouter } from "../lib/async-handler";
 import { supabaseAdmin } from "../config/supabase";
 import { sendRowError } from "../lib/http";
 import { requireAuth } from "../middleware/auth";
 import { requireUuidParam } from "../middleware/params";
 
-const router = Router();
+const router = asyncRouter();
 
 const NOTIFICATION_COLUMNS = "id, booking_id, message, read, created_at";
 

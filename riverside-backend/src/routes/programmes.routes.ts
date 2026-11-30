@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { asyncRouter } from "../lib/async-handler";
 import { supabaseAdmin } from "../config/supabase";
 import { sendRowError } from "../lib/http";
 import { requireAuth } from "../middleware/auth";
@@ -9,7 +9,7 @@ import {
   ProgrammeUpdateSchema,
 } from "../validation/schemas";
 
-const router = Router();
+const router = asyncRouter();
 
 const PROGRAMME_COLUMNS =
   "id, title, description, age_range, schedule_info, image_url, active";
