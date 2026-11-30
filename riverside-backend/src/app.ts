@@ -1,5 +1,6 @@
 import cors from "cors";
 import express from "express";
+import type { NextFunction, Request, Response } from "express";
 import helmet from "helmet";
 import morgan from "morgan";
 import authRoutes from "./routes/auth.routes";
@@ -14,6 +15,7 @@ import staffRoutes from "./routes/staff.routes";
 import notificationsRoutes from "./routes/notifications.routes";
 import profileRoutes from "./routes/profile.routes";
 import { corsOrigins } from "./config/cors";
+import { malformedJsonHandler } from "./middleware/json-error";
 import { apiLimiter, authLimiter } from "./middleware/rate-limit";
 
 const app = express();
@@ -31,6 +33,7 @@ app.use(
 );
 app.use(apiLimiter);
 app.use(express.json());
+app.use(malformedJsonHandler);
 app.use(morgan("dev"));
 
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
@@ -48,5 +51,15 @@ app.use("/api/staff", staffRoutes);
 app.use("/api/notifications", notificationsRoutes);
 
 app.use((_req, res) => res.status(404).json({ error: "Not found" }));
+
+// Express 4 only reaches this with four arguments. Async route rejections are
+// forwarded here by wrapAsync, so a failed database call cannot hang a request.
+app.use(
+  (error: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) return next(error);
+    console.error("Unhandled request error", error);
+    return res.status(500).json({ error: "Internal server error" });
+  },
+);
 
 export default app;

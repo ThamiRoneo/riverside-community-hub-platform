@@ -14,7 +14,7 @@ import { supabase } from "../lib/supabase";
 interface AuthContextValue {
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   register: (
     fullName: string,
     email: string,
@@ -35,37 +35,59 @@ interface AuthResponse {
   };
 }
 
-const STORAGE_KEY = "riverside-auth-user";
+// Written by older builds. Supabase owns the real session; this copy is only
+// removed on startup so a signed-out browser cannot display a stale identity.
+const LEGACY_STORAGE_KEY = "riverside-auth-user";
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    const savedUser = localStorage.getItem(STORAGE_KEY);
-    return savedUser ? (JSON.parse(savedUser) as User) : null;
-  });
+  // Never trust a stored user object: it can outlive the Supabase session and
+  // render a signed-in UI for someone who is signed out. Start unknown instead.
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
     let mounted = true;
 
+    // Older builds cached the user here. Supabase's own session storage is the
+    // only source of truth now, so remove that copy before getSession resolves.
+    try {
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    } catch {
+      // Storage can be disabled; it must not break authentication.
+    }
+
     async function restoreSession() {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
 
-      if (!mounted || !session) return;
+        if (!mounted) return;
+        if (!session) {
+          setUser(null);
+          return;
+        }
 
-      const response = await apiGet<{
-        user: { id: string; email?: string; role: Role };
-      }>("/auth/me");
-      setUser({
-        id: response.user.id,
-        email: response.user.email ?? session.user.email ?? "",
-        fullName: session.user.user_metadata.full_name ?? "Riverside member",
-        role: response.user.role,
-        membershipTier: "Standard",
-        joinedAt: session.user.created_at,
-      });
+        const response = await apiGet<{
+          user: { id: string; email?: string; role: Role };
+        }>("/auth/me");
+        if (!mounted) return;
+
+        setUser({
+          id: response.user.id,
+          email: response.user.email ?? session.user.email ?? "",
+          fullName: session.user.user_metadata.full_name ?? "Riverside member",
+          role: response.user.role,
+          membershipTier: "Standard",
+          joinedAt: session.user.created_at,
+        });
+      } catch (error) {
+        if (!mounted) return;
+        // A failed restore must not leave a stale identity on screen.
+        console.error("Failed to restore session", error);
+        setUser(null);
+      }
     }
 
     void restoreSession();
@@ -78,15 +100,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data.subscription.unsubscribe();
     };
   }, []);
-
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-      return;
-    }
-
-    localStorage.removeItem(STORAGE_KEY);
-  }, [user]);
 
   // Refreshes the display name from the profile of whoever is signed in.
   //
@@ -127,24 +140,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
   
-  const login = useCallback(async (email: string, password: string) => {
-    const response = await apiPost<AuthResponse>("/auth/login", {
-      email,
-      password,
-    });
-    if (!response.session) throw new Error("No active session was created");
-    const { error } = await supabase.auth.setSession(response.session);
-    if (error) throw error;
+  const login = useCallback(
+    async (email: string, password: string): Promise<User> => {
+      const response = await apiPost<AuthResponse>("/auth/login", {
+        email,
+        password,
+      });
+      if (!response.session) throw new Error("No active session was created");
+      const { error } = await supabase.auth.setSession(response.session);
+      if (error) throw error;
 
-    setUser({
-      id: response.user.id,
-      email: response.user.email ?? email,
-      fullName: response.user.full_name ?? "Riverside member",
-      role: response.user.role,
-      membershipTier: "Standard",
-      joinedAt: response.user.created_at,
-    });
-  }, []);
+      const authenticated: User = {
+        id: response.user.id,
+        email: response.user.email ?? email,
+        fullName: response.user.full_name ?? "Riverside member",
+        role: response.user.role,
+        membershipTier: "Standard",
+        joinedAt: response.user.created_at,
+      };
+      setUser(authenticated);
+      return authenticated;
+    },
+    [],
+  );
 
   const register = useCallback(
     async (fullName: string, email: string, password: string) => {

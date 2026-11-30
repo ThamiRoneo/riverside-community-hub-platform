@@ -1,10 +1,18 @@
 const { createClient } = require("@supabase/supabase-js");
+const { readSeedPassword } = require("./seed-config");
 require("dotenv/config");
 
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) {
   console.error("Missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY");
+  process.exit(1);
+}
+let seedPassword;
+try {
+  seedPassword = readSeedPassword(process.env);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : "Invalid SEED_PASSWORD");
   process.exit(1);
 }
 const supabase = createClient(url, key, { auth: { persistSession: false } });
@@ -34,8 +42,6 @@ const UUIDS = {
   bk3: "b3333333-3333-4333-8333-333333333333",
   notif2: "a2222222-2222-4222-8222-222222222222",
 };
-
-const PASSWORD = "Password123";
 
 /**
  * Bookings are placed relative to the run date, not hard-coded. Fixed calendar
@@ -75,13 +81,13 @@ async function upsert(table, row, match) {
     const { data: existing } = await supabase.auth.admin.getUserById(m.id);
     if (existing && existing.user) {
       const r = await supabase.auth.admin.updateUserById(m.id, {
-        email: m.email, password: PASSWORD, email_confirm: true,
+        email: m.email, password: seedPassword, email_confirm: true,
         user_metadata: { full_name: m.full_name },
       });
       authErr = r.error;
     } else {
       const r = await supabase.auth.admin.createUser({
-        id: m.id, email: m.email, password: PASSWORD, email_confirm: true,
+        id: m.id, email: m.email, password: seedPassword, email_confirm: true,
         user_metadata: { full_name: m.full_name },
       });
       authErr = r.error;

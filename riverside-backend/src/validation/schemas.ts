@@ -21,6 +21,23 @@ export const MemberUpdateSchema = z.object({
   role: z.enum(["member", "staff", "admin"]),
 });
 
+// membership_tier is free text in migration 0004, not a database enum, so the
+// wire shape is validated here. The pattern permits ordinary tier names while
+// rejecting junk, control characters and oversized values. Expiry must be a
+// real ISO timestamp rather than a string the database will reject later.
+export const MemberTierUpdateSchema = z.object({
+  membership_tier: z
+    .string()
+    .trim()
+    .min(1)
+    .max(40)
+    .regex(
+      /^[A-Za-z][A-Za-z0-9 _-]*$/,
+      "membership_tier contains unsupported characters",
+    ),
+  membership_expires_at: z.string().datetime(),
+});
+
 // POST /api/staff/invite: the admin decides the role at invite time, so it is
 // required here rather than defaulted to the trigger's "member".
 export const StaffInviteSchema = z.object({

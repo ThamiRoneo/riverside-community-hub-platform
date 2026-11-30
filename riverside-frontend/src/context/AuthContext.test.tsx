@@ -12,6 +12,7 @@ import { AuthProvider, useAuth } from "./AuthContext";
 
 const apiGet = vi.fn();
 const apiPost = vi.fn();
+const loginResult = vi.fn();
 
 vi.mock("../lib/api", () => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
@@ -51,7 +52,10 @@ function Probe() {
   return (
     <div>
       <span data-testid="name">{user?.fullName ?? "none"}</span>
-      <button type="button" onClick={() => void login("a@b.com", "pw")}>
+      <button
+        type="button"
+        onClick={() => void login("a@b.com", "pw").then(loginResult)}
+      >
         sign in
       </button>
     </div>
@@ -100,8 +104,29 @@ describe("AuthContext profile refresh", () => {
     expect(profileCalls).toHaveLength(1);
   });
 
-  it("updates the displayed name when the profile differs", async () => {
-    // Stale name from the saved session, fresh name from the server.
+  it("returns the authenticated user so callers can route by role", async () => {
+    apiPost.mockResolvedValue({
+      session: { access_token: "tok", refresh_token: "ref" },
+      user: {
+        id: "u-1",
+        email: "aisha@riverside.example",
+        role: "staff",
+        full_name: "Aisha Khan",
+      },
+    });
+
+    renderContext();
+
+    await act(async () => {
+      screen.getByRole("button", { name: /sign in/i }).click();
+    });
+
+    expect(loginResult).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "u-1", role: "staff" }),
+    );
+  });
+
+  it("ignores and removes a saved user when Supabase has no session", async () => {
     localStorage.setItem(
       "riverside-auth-user",
       JSON.stringify({ id: "u-1", email: "a@x.com", fullName: "Old Name", role: "member" }),
@@ -109,12 +134,84 @@ describe("AuthContext profile refresh", () => {
 
     renderContext();
 
-    // The saved session is read synchronously on mount, then the provider
-    // restores from Supabase, which reports no session here.
+    // The old build showed "Old Name" synchronously. Now the UI stays signed
+    // out until the Supabase session is confirmed, and the stale copy is gone.
+    expect(screen.getByTestId("name")).toHaveTextContent("none");
     await waitFor(() => {
-      expect(screen.getByText("Old Name")).toBeInTheDocument();
+      expect(localStorage.getItem("riverside-auth-user")).toBeNull();
     });
-    expect(screen.getByText("Aisha Khan")).toBeInTheDocument();
+    expect(getSession).toHaveBeenCalled();
+  });
+
+  it("does not show a saved user while the session is still pending", async () => {
+    let resolveSession!: (value: unknown) => void;
+    getSession.mockReturnValue(
+      new Promise<unknown>((resolve) => {
+        resolveSession = resolve;
+      }),
+    );
+    localStorage.setItem(
+      "riverside-auth-user",
+      JSON.stringify({ id: "u-1", email: "a@x.com", fullName: "Old Name", role: "member" }),
+    );
+    apiGet.mockImplementation(async (path: string) =>
+      path === "/auth/me"
+        ? {
+            user: {
+              id: "u-1",
+              email: "aisha@riverside.example",
+              role: "member" as const,
+            },
+          }
+        : profile,
+    );
+
+    renderContext();
+    expect(screen.getByTestId("name")).toHaveTextContent("none");
+
+    await act(async () => {
+      resolveSession({
+        data: {
+          session: {
+            access_token: "tok",
+            user: {
+              email: "aisha@riverside.example",
+              user_metadata: { full_name: "Session Name" },
+              created_at: "2026-09-23T11:20:06.159Z",
+            },
+          },
+        },
+      });
+    });
+
+    expect(await screen.findByText("Aisha Khan")).toBeInTheDocument();
+  });
+
+  it("does not crash on malformed saved user data", async () => {
+    localStorage.setItem("riverside-auth-user", "{not json");
+
+    renderContext();
+
+    expect(screen.getByTestId("name")).toHaveTextContent("none");
+    await waitFor(() => {
+      expect(localStorage.getItem("riverside-auth-user")).toBeNull();
+    });
+  });
+
+  it("clears the user when session restore fails", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    getSession.mockRejectedValue(new Error("session unavailable"));
+
+    renderContext();
+
+    await waitFor(() => {
+      expect(errors).toHaveBeenCalledWith(
+        "Failed to restore session",
+        expect.any(Error),
+      );
+    });
+    expect(screen.getByTestId("name")).toHaveTextContent("none");
+    errors.mockRestore();
   });
 
   it("keeps the signed-in name and logs a failed profile fetch", async () => {

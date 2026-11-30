@@ -1,8 +1,8 @@
-import { Router } from "express";
+import { asyncRouter } from "../lib/async-handler";
 import { supabaseAdmin } from "../config/supabase";
 import { findApprovedOverlaps } from "../lib/bookings";
 import { dayBounds, overlaps } from "../lib/dates";
-import { sendRowError } from "../lib/http";
+import { isExclusionViolation, sendRowError } from "../lib/http";
 import { pagination } from "../lib/pagination";
 import { resolveResource } from "../lib/resources";
 import { requireAuth } from "../middleware/auth";
@@ -14,7 +14,7 @@ import {
   BookingRejectSchema,
 } from "../validation/schemas";
 
-const router = Router();
+const router = asyncRouter();
 
 type BookingRow = Record<string, any> & {
   resource_id: string | null;
@@ -275,11 +275,21 @@ router.patch(
       return res.status(400).json({ error: "Invalid payload" });
     const { data: booking, error: bookingError } = await supabaseAdmin
       .from("bookings")
-      .select("member_id, facility_id, equipment_id, start_at, end_at")
+      .select("member_id, status, facility_id, equipment_id, start_at, end_at")
       .eq("id", req.params.id)
       .single();
     if (bookingError || !booking)
-      return res.status(404).json({ error: "Booking not found" });
+      return sendRowError(
+        res,
+        bookingError,
+        "Booking not found",
+        "Unable to load booking",
+      );
+
+    if (booking.status !== "pending")
+      return res.status(409).json({
+        error: `A ${booking.status} booking cannot be approved`,
+      });
 
     // The contract requires conflicts to be re-checked at approval, not only
     // when the request was made: another booking may have been approved since.
@@ -300,12 +310,26 @@ router.patch(
     if (conflicts.length)
       return res.status(409).json({ error: "slot_unavailable" });
 
-    const { error } = await supabaseAdmin
+    // Guard the write as well as the read: two staff deciding the same pending
+    // booking at once must not both notify the member. The DB exclusion
+    // constraint remains the final arbiter for overlapping approvals.
+    const { data: updated, error } = await supabaseAdmin
       .from("bookings")
       .update({ status: "approved", staff_note: result.data.staff_note })
-      .eq("id", req.params.id);
-    if (error)
+      .eq("id", req.params.id)
+      .eq("status", "pending")
+      .select("id");
+
+    if (error) {
+      // A concurrent approval can win the exclusion constraint between our
+      // conflict check and this write. That is a slot clash, not a 500.
+      if (isExclusionViolation(error))
+        return res.status(409).json({ error: "slot_unavailable" });
       return res.status(500).json({ error: "Unable to approve booking" });
+    }
+    if (!updated || updated.length === 0)
+      return res.status(409).json({ error: "booking_status_changed" });
+
     await notifyBookingMember(
       req.params.id,
       booking.member_id,
@@ -326,18 +350,34 @@ router.patch(
       return res.status(400).json({ error: "Invalid payload" });
     const { data: booking, error: bookingError } = await supabaseAdmin
       .from("bookings")
-      .select("member_id")
+      .select("member_id, status")
       .eq("id", req.params.id)
       .single();
     if (bookingError || !booking)
-      return res.status(404).json({ error: "Booking not found" });
+      return sendRowError(
+        res,
+        bookingError,
+        "Booking not found",
+        "Unable to load booking",
+      );
 
-    const { error } = await supabaseAdmin
+    if (booking.status !== "pending")
+      return res.status(409).json({
+        error: `A ${booking.status} booking cannot be rejected`,
+      });
+
+    const { data: updated, error } = await supabaseAdmin
       .from("bookings")
       .update({ status: "rejected", staff_note: result.data.staff_note })
-      .eq("id", req.params.id);
+      .eq("id", req.params.id)
+      .eq("status", "pending")
+      .select("id");
+
     if (error)
       return res.status(500).json({ error: "Unable to reject booking" });
+    if (!updated || updated.length === 0)
+      return res.status(409).json({ error: "booking_status_changed" });
+
     await notifyBookingMember(
       req.params.id,
       booking.member_id,
