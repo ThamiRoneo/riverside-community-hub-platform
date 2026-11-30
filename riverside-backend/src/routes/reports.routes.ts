@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { supabaseAdmin } from "../config/supabase";
 import { csvCell, csvDocument } from "../lib/csv";
+import { fetchAllRows } from "../lib/pagination";
 import { requireAuth } from "../middleware/auth";
 import { requireRole } from "../middleware/roles";
 
@@ -156,7 +157,8 @@ router.get("/summary", requireAuth, requireRole("staff", "admin"), async (req, r
       .from("bookings")
       .select("id, status, facility_id, equipment_id, start_at, end_at, created_at")
       .gte("created_at", window.from.toISOString());
-    return open ? query : query.lt("created_at", window.to.toISOString());
+    const scoped = open ? query : query.lt("created_at", window.to.toISOString());
+    return fetchAllRows<BookingRow>(scoped);
   };
 
   // Cancelled donations are withdrawn money and never counted, the same rule
@@ -167,7 +169,8 @@ router.get("/summary", requireAuth, requireRole("staff", "admin"), async (req, r
       .select("amount, created_at")
       .neq("status", "cancelled")
       .gte("created_at", window.from.toISOString());
-    return open ? query : query.lt("created_at", window.to.toISOString());
+    const scoped = open ? query : query.lt("created_at", window.to.toISOString());
+    return fetchAllRows<{ amount: number | string; created_at: string }>(scoped);
   };
 
   const membersJoinedIn = (window: Window, open: boolean) => {
@@ -288,21 +291,25 @@ router.get(
     const { range, current } = windows;
 
     const [bookings, donations] = await Promise.all([
-      supabaseAdmin
-        .from("bookings")
-        .select(
-          "id, status, member_id, start_at, end_at, staff_note, created_at, facilities(name), equipment(name)",
-        )
-        .gte("created_at", current.from.toISOString())
-        .order("created_at"),
-      supabaseAdmin
-        .from("donations")
-        .select(
-          "id, status, donor_id, amount, type, receipt_reference, staff_note, created_at, anonymous, donor_name, donor_email, donor_phone, campaigns(title)",
-        )
-        .neq("status", "cancelled")
-        .gte("created_at", current.from.toISOString())
-        .order("created_at"),
+      fetchAllRows<any>(
+        supabaseAdmin
+          .from("bookings")
+          .select(
+            "id, status, member_id, start_at, end_at, staff_note, created_at, facilities(name), equipment(name)",
+          )
+          .gte("created_at", current.from.toISOString())
+          .order("created_at"),
+      ),
+      fetchAllRows<any>(
+        supabaseAdmin
+          .from("donations")
+          .select(
+            "id, status, donor_id, amount, type, receipt_reference, staff_note, created_at, anonymous, donor_name, donor_email, donor_phone, campaigns(title)",
+          )
+          .neq("status", "cancelled")
+          .gte("created_at", current.from.toISOString())
+          .order("created_at"),
+      ),
     ]);
 
     if (bookings.error || donations.error)
