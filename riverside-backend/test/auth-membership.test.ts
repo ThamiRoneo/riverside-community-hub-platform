@@ -2113,7 +2113,7 @@ describe("GET /api/donations filters", () => {
         assert.equal(donation.campaign_id, probe.donation.campaign_id);
 
       const byDate = await call(
-        `/api/donations?date_from=${new Date().toISOString()}`,
+        `/api/donations?date_from=${new Date(probe.donation.created_at).toISOString()}`,
         { token: staffToken },
       );
       assert.ok(
