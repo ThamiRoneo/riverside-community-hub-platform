@@ -10,7 +10,14 @@ interface ProtectedRouteProps {
 export default function ProtectedRoute({
   allowedRoles = [],
 }: ProtectedRouteProps) {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isRestoring } = useAuth();
+
+  // A hard reload starts with no user even when a valid Supabase session is
+  // stored. Redirecting before restore finishes stranded signed-in visitors on
+  // /login, so hold the guard until the session check has settled.
+  if (isRestoring) {
+    return <p>Loading…</p>;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;

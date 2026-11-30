@@ -10,8 +10,8 @@ vi.mock("../context/AuthContext", () => ({
   useAuth: () => useAuth(),
 }));
 
-function renderMemberRoute() {
-  return render(
+function MemberRoute() {
+  return (
     <MemoryRouter initialEntries={["/member"]}>
       <Routes>
         <Route element={<ProtectedRoute allowedRoles={["member"]} />}>
@@ -22,8 +22,12 @@ function renderMemberRoute() {
         <Route path="/login" element={<p>login page</p>} />
         <Route path="/" element={<p>public home</p>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderMemberRoute() {
+  return render(<MemberRoute />);
 }
 
 afterEach(() => vi.clearAllMocks());
@@ -33,6 +37,7 @@ describe("ProtectedRoute unauthorized redirect", () => {
     useAuth.mockReturnValue({
       user: { id: "u-1", role: "member" },
       isAuthenticated: true,
+      isRestoring: false,
     });
 
     renderMemberRoute();
@@ -44,6 +49,7 @@ describe("ProtectedRoute unauthorized redirect", () => {
     useAuth.mockReturnValue({
       user: { id: "u-1", role: "staff" },
       isAuthenticated: true,
+      isRestoring: false,
     });
 
     renderMemberRoute();
@@ -55,6 +61,7 @@ describe("ProtectedRoute unauthorized redirect", () => {
     useAuth.mockReturnValue({
       user: { id: "u-1", role: "admin" },
       isAuthenticated: true,
+      isRestoring: false,
     });
 
     renderMemberRoute();
@@ -63,10 +70,40 @@ describe("ProtectedRoute unauthorized redirect", () => {
   });
 
   it("sends an anonymous visitor to login", () => {
-    useAuth.mockReturnValue({ user: null, isAuthenticated: false });
+    useAuth.mockReturnValue({
+      user: null,
+      isAuthenticated: false,
+      isRestoring: false,
+    });
 
     renderMemberRoute();
 
     expect(screen.getByText("login page")).toBeInTheDocument();
+  });
+
+  it("waits for session restore before redirecting a signed-in visitor", () => {
+    // A hard reload of /member starts with no user while Supabase's session is
+    // still being read. Redirecting here used to strand the visitor on /login
+    // even after the session restored and the header showed them signed in.
+    useAuth.mockReturnValue({
+      user: null,
+      isAuthenticated: false,
+      isRestoring: true,
+    });
+
+    const { rerender } = render(<MemberRoute />);
+
+    expect(screen.queryByText("login page")).not.toBeInTheDocument();
+    expect(screen.queryByText("member area")).not.toBeInTheDocument();
+
+    useAuth.mockReturnValue({
+      user: { id: "u-1", role: "member" },
+      isAuthenticated: true,
+      isRestoring: false,
+    });
+    rerender(<MemberRoute />);
+
+    expect(screen.getByText("member area")).toBeInTheDocument();
+    expect(screen.queryByText("login page")).not.toBeInTheDocument();
   });
 });
