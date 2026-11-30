@@ -3,6 +3,7 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import { describe, test } from "node:test";
 import { dayBounds, overlaps } from "../src/lib/dates";
 import { csvCell, csvDocument } from "../src/lib/csv";
+import { isExclusionViolation, isForeignKeyViolation } from "../src/lib/http";
 import { fetchAllRows, pagination } from "../src/lib/pagination";
 
 const dbError = (code: string) =>
@@ -88,6 +89,20 @@ describe("fetchAllRows", () => {
     });
     assert.ok(failed.error);
     assert.deepEqual(failed.data, []);
+  });
+});
+
+describe("postgres error mapping", () => {
+  test("23P01 is an availability conflict, not a server failure", () => {
+    assert.equal(isExclusionViolation(dbError("23P01")), true);
+    assert.equal(isExclusionViolation(dbError("23503")), false);
+    assert.equal(isExclusionViolation(null), false);
+  });
+
+  test("foreign key and exclusion violations stay distinct", () => {
+    assert.equal(isForeignKeyViolation(dbError("23503")), true);
+    assert.equal(isForeignKeyViolation(dbError("23P01")), false);
+    assert.equal(isForeignKeyViolation(null), false);
   });
 });
 

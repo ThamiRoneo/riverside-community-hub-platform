@@ -8,6 +8,7 @@ import type { PostgrestError } from "@supabase/supabase-js";
  */
 const NO_ROWS = "PGRST116";
 const FOREIGN_KEY_VIOLATION = "23503";
+const EXCLUSION_VIOLATION = "23P01";
 
 /** Distinguishes an absent row (404) from a failed write (500). */
 export function sendRowError(
@@ -25,4 +26,13 @@ export function sendRowError(
 /** A referenced parent row still exists, so the delete is a conflict (409). */
 export function isForeignKeyViolation(error: PostgrestError | null): boolean {
   return error?.code === FOREIGN_KEY_VIOLATION;
+}
+
+/**
+ * A GiST exclusion constraint rejected an overlapping approved booking. It is
+ * a conflict with current availability, not a server failure, so callers must
+ * see 409 rather than 500.
+ */
+export function isExclusionViolation(error: PostgrestError | null): boolean {
+  return error?.code === EXCLUSION_VIOLATION;
 }
