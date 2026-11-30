@@ -14,6 +14,9 @@ import { supabase } from "../lib/supabase";
 interface AuthContextValue {
   user: User | null;
   isAuthenticated: boolean;
+  // True until the Supabase session check settles. Route guards must not make
+  // an anonymous/redirect decision while this is still in flight.
+  isRestoring: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (
     fullName: string,
@@ -45,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Never trust a stored user object: it can outlive the Supabase session and
   // render a signed-in UI for someone who is signed out. Start unknown instead.
   const [user, setUser] = useState<User | null>(null);
+  const [isRestoring, setIsRestoring] = useState(true);
 
   useEffect(() => {
     let mounted = true;
@@ -87,6 +91,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // A failed restore must not leave a stale identity on screen.
         console.error("Failed to restore session", error);
         setUser(null);
+      } finally {
+        // Every path — no session, a restored session, or a failed check —
+        // settles the guard. Without this a failed restore would spin forever.
+        if (mounted) setIsRestoring(false);
       }
     }
 
@@ -198,11 +206,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       isAuthenticated: !!user,
+      isRestoring,
       login,
       register,
       logout,
     }),
-    [login, logout, register, user],
+    [isRestoring, login, logout, register, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

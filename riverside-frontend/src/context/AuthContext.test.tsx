@@ -48,9 +48,12 @@ const profile = {
 
 /** Renders the context and reports what the consumer can see. */
 function Probe() {
-  const { user, login } = useAuth();
+  const { user, login, isRestoring } = useAuth();
   return (
     <div>
+      <span data-testid="restoring">
+        {isRestoring ? "restoring" : "ready"}
+      </span>
       <span data-testid="name">{user?.fullName ?? "none"}</span>
       <button
         type="button"
@@ -211,7 +214,27 @@ describe("AuthContext profile refresh", () => {
       );
     });
     expect(screen.getByTestId("name")).toHaveTextContent("none");
+    expect(screen.getByTestId("restoring")).toHaveTextContent("ready");
     errors.mockRestore();
+  });
+
+  it("reports restoring until the session check settles", async () => {
+    let resolveSession!: (value: unknown) => void;
+    getSession.mockReturnValue(
+      new Promise<unknown>((resolve) => {
+        resolveSession = resolve;
+      }),
+    );
+
+    renderContext();
+
+    expect(screen.getByTestId("restoring")).toHaveTextContent("restoring");
+
+    await act(async () => {
+      resolveSession({ data: { session: null } });
+    });
+
+    expect(screen.getByTestId("restoring")).toHaveTextContent("ready");
   });
 
   it("keeps the signed-in name and logs a failed profile fetch", async () => {
