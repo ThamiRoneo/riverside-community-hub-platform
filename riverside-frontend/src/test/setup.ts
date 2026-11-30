@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
+
+// findBy* waits for React state updates and mocked API promises. A small CI
+// worker can take longer than the 1s default while other test files run.
+configure({ asyncUtilTimeout: 3000 });
 
 // Without this each render leaves its DOM behind and a second test in the same
 // file would match markup from the first.
