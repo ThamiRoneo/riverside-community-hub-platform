@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { asyncRouter } from "../lib/async-handler";
 import { supabaseAdmin } from "../config/supabase";
 import { sendRowError } from "../lib/http";
 import { requireAuth } from "../middleware/auth";
@@ -7,7 +7,7 @@ import {
   ProfileCompleteSchema,
 } from "../validation/schemas";
 
-const router = Router();
+const router = asyncRouter();
 
 const PROFILE_COLUMNS =
   "id, full_name, phone, role, membership_tier, membership_expires_at, created_at";

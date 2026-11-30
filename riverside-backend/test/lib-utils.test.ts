@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { describe, test } from "node:test";
+import { wrapAsync } from "../src/lib/async-handler";
 import { dayBounds, overlaps } from "../src/lib/dates";
 import { csvCell, csvDocument } from "../src/lib/csv";
 import { isExclusionViolation, isForeignKeyViolation } from "../src/lib/http";
@@ -55,6 +56,42 @@ describe("csv", () => {
   test("csvDocument joins rows", () => {
     const doc = csvDocument(["a", "b"], ['"1","2"']);
     assert.equal(doc, 'a,b\n"1","2"');
+  });
+});
+
+describe("wrapAsync", () => {
+  test("forwards a rejected async handler to next", async () => {
+    const failure = new Error("db down");
+    const forwarded = await new Promise<unknown>((resolve) => {
+      const handler = wrapAsync(async () => {
+        throw failure;
+      });
+      handler(
+        {} as any,
+        {} as any,
+        ((error: unknown) => resolve(error)) as any,
+      );
+    });
+    assert.equal(forwarded, failure);
+  });
+
+  test("does not call next when the handler resolves", async () => {
+    let called = false;
+    const handler = wrapAsync(async () => {});
+    handler(
+      {} as any,
+      {} as any,
+      (() => {
+        called = true;
+      }) as any,
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(called, false);
+  });
+
+  test("leaves synchronous handlers unchanged", () => {
+    const sync = () => {};
+    assert.equal(wrapAsync(sync), sync);
   });
 });
 
