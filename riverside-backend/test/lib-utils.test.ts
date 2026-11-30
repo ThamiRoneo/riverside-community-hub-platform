@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
+import type { PostgrestError } from "@supabase/supabase-js";
 import { describe, test } from "node:test";
 import { dayBounds, overlaps } from "../src/lib/dates";
 import { csvCell, csvDocument } from "../src/lib/csv";
+import { isExclusionViolation, isForeignKeyViolation } from "../src/lib/http";
 import { pagination } from "../src/lib/pagination";
+
+const dbError = (code: string) =>
+  ({ code, message: "db error", details: "", hint: "" }) as unknown as PostgrestError;
 
 describe("dates", () => {
   test("dayBounds returns UTC bounds for valid date", () => {
@@ -50,6 +55,20 @@ describe("csv", () => {
   test("csvDocument joins rows", () => {
     const doc = csvDocument(["a", "b"], ['"1","2"']);
     assert.equal(doc, 'a,b\n"1","2"');
+  });
+});
+
+describe("postgres error mapping", () => {
+  test("23P01 is an availability conflict, not a server failure", () => {
+    assert.equal(isExclusionViolation(dbError("23P01")), true);
+    assert.equal(isExclusionViolation(dbError("23503")), false);
+    assert.equal(isExclusionViolation(null), false);
+  });
+
+  test("foreign key and exclusion violations stay distinct", () => {
+    assert.equal(isForeignKeyViolation(dbError("23503")), true);
+    assert.equal(isForeignKeyViolation(dbError("23P01")), false);
+    assert.equal(isForeignKeyViolation(null), false);
   });
 });
 
