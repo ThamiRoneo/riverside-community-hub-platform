@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { homePathForRole } from "../lib/roles";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -15,8 +16,8 @@ export default function LoginPage() {
     setError("");
     setSubmitting(true);
     try {
-      await login(email, password);
-      navigate("/member");
+      const authenticated = await login(email, password);
+      navigate(homePathForRole(authenticated.role), { replace: true });
     } catch (submissionError) {
       setError(
         submissionError instanceof Error

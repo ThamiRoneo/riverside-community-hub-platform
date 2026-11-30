@@ -14,7 +14,7 @@ import { supabase } from "../lib/supabase";
 interface AuthContextValue {
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   register: (
     fullName: string,
     email: string,
@@ -140,24 +140,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
   
-  const login = useCallback(async (email: string, password: string) => {
-    const response = await apiPost<AuthResponse>("/auth/login", {
-      email,
-      password,
-    });
-    if (!response.session) throw new Error("No active session was created");
-    const { error } = await supabase.auth.setSession(response.session);
-    if (error) throw error;
+  const login = useCallback(
+    async (email: string, password: string): Promise<User> => {
+      const response = await apiPost<AuthResponse>("/auth/login", {
+        email,
+        password,
+      });
+      if (!response.session) throw new Error("No active session was created");
+      const { error } = await supabase.auth.setSession(response.session);
+      if (error) throw error;
 
-    setUser({
-      id: response.user.id,
-      email: response.user.email ?? email,
-      fullName: response.user.full_name ?? "Riverside member",
-      role: response.user.role,
-      membershipTier: "Standard",
-      joinedAt: response.user.created_at,
-    });
-  }, []);
+      const authenticated: User = {
+        id: response.user.id,
+        email: response.user.email ?? email,
+        fullName: response.user.full_name ?? "Riverside member",
+        role: response.user.role,
+        membershipTier: "Standard",
+        joinedAt: response.user.created_at,
+      };
+      setUser(authenticated);
+      return authenticated;
+    },
+    [],
+  );
 
   const register = useCallback(
     async (fullName: string, email: string, password: string) => {
