@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { FaTwitter, FaWhatsapp } from "react-icons/fa";
 
 /** Quick links grouped by category for the footer. */
 const quickLinks: { label: string; href: string }[] = [
@@ -12,11 +13,18 @@ const quickLinks: { label: string; href: string }[] = [
   { label: "Contact", href: "/" },
 ];
 
-/** Social media links (icons only — URLs are placeholders; replace with real accounts). */
+/** Social media links with React-Icons components (Fa set only). */
 const socialLinks = [
-  { label: "Facebook", href: "https://facebook.com/riversidecommunity", icon: "f" },
-  { label: "Twitter", href: "https://x.com/riversidecomh", icon: "t" },
-  { label: "WhatsApp", href: "https://wa.me/+27110000000", icon: "w" },
+  {
+    label: "Twitter",
+    href: "https://x.com/riversidecomh",
+    Icon: FaTwitter,
+  },
+  {
+    label: "WhatsApp",
+    href: "https://wa.me/+27110000000",
+    Icon: FaWhatsapp,
+  },
 ] as const;
 
 /** Aria-label base for social links. */
@@ -107,7 +115,7 @@ export function Footer({
             <h4 className="font-semibold text-gray-100 mb-4">Follow us</h4>
             <ul className="space-y-3">
               {socials.map((social) => (
-                <li key={social.icon}>
+                <li key={social.href}>
                   <a
                     href={social.href}
                     aria-label={SOCIAL_ARIA_BASE + ": " + social.label}
@@ -115,10 +123,7 @@ export function Footer({
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 text-gray-300 hover:text-white transition-colors"
                   >
-                    <span className="text-2xl">
-                      {/** Simple icon letters; replace with SVGs or a sprite if desired. */}
-                      {social.icon}
-                    </span>
+                    <social.Icon className="text-2xl" />
                     <span className="hidden sm:inline">{social.label}</span>
                   </a>
                 </li>
