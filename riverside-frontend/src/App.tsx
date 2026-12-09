@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
@@ -37,6 +38,7 @@ export default function App() {
           </Route>
         </Route>
       </Routes>
+      <Analytics />
     </AuthProvider>
   );
 }
