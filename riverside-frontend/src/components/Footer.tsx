@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { BrandMark } from "./BrandMark";
 
 /** Quick links grouped by category for the footer. */
 const quickLinks: { label: string; href: string }[] = [
@@ -47,9 +48,12 @@ export function Footer({
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {/* Brand column */}
           <div>
-            <strong className="text-xl font-semibold tracking-wider mb-4 block">
-              Riverside Community Hub
-            </strong>
+            <div className="flex items-center gap-3 mb-4">
+              <BrandMark className="h-10 w-auto shrink-0" />
+              <strong className="text-xl font-semibold tracking-wider">
+                Riverside Community Hub
+              </strong>
+            </div>
             <p className="text-sm text-gray-400 mb-6">
               A community platform for programmes, room bookings, donations, and
               membership.

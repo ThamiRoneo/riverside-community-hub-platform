@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { BrandMark } from "./BrandMark";
 import { DefaultFooter } from "./Footer";
 
 const navItems = [
@@ -19,7 +20,8 @@ export default function Layout() {
     <div className="min-h-screen bg-gray-100 text-gray-900">
       <header className="bg-blue-900 text-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4 flex-wrap">
-          <div>
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandMark className="h-8 w-auto shrink-0 sm:h-9" />
             <strong className="text-xl sm:text-2xl">
               Riverside Community Hub
             </strong>
