@@ -152,7 +152,7 @@ Source for current Vercel CI requirements:
 ## Validation performed
 
 - Frontend typecheck, lint, production build, and unit/component tests:
-  passed; `npm test` passed 53 tests in 9 files.
+  passed; all 54 tests in 9 files passed in smaller batches.
 - Backend typecheck, lint, and production build: passed.
 - Backend full test suite: attempted but not complete. Required Supabase
   environment variables are not set in this shell. `test/auth-membership.test.ts`

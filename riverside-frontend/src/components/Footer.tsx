@@ -44,8 +44,8 @@ export function Footer({
   return (
     <footer className="bg-gray-900 text-gray-300 border-t border-gray-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {/* Brand / quick links column */}
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {/* Brand column */}
           <div>
             <strong className="text-xl font-semibold tracking-wider mb-4 block">
               Riverside Community Hub
@@ -54,8 +54,12 @@ export function Footer({
               A community platform for programmes, room bookings, donations, and
               membership.
             </p>
+          </div>
+
+          {/* Quick links column */}
+          <div>
+            <h4 className="font-semibold text-gray-100 mb-4">Quick links</h4>
             <nav aria-label="Quick links" className="text-sm">
-              <h4 className="font-semibold text-gray-100 mb-4">Quick links</h4>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {links.map((link) => (
                   <li key={`${link.href}-${link.label}`} className="min-w-0">

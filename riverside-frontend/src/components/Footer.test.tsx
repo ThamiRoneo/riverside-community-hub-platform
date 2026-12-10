@@ -34,4 +34,29 @@ describe("Footer quick links", () => {
       expect(link).not.toHaveClass("small");
     }
   });
+
+  it("places quick links in their own column between the hub and Programmes", () => {
+    render(<DefaultFooter />);
+
+    const hub = screen.getByText("Riverside Community Hub");
+    const quickLinksHeading = screen.getByRole("heading", {
+      name: "Quick links",
+    });
+    const programmesHeading = screen.getByRole("heading", {
+      name: "Programmes",
+    });
+
+    const hubColumn = hub.closest("div");
+    const quickLinksColumn = quickLinksHeading.parentElement;
+    const programmesColumn = programmesHeading.parentElement;
+
+    expect(quickLinksColumn).not.toBe(hubColumn);
+    expect(quickLinksColumn).not.toBe(programmesColumn);
+    expect(hubColumn?.nextElementSibling).toBe(quickLinksColumn);
+    expect(quickLinksColumn?.nextElementSibling).toBe(programmesColumn);
+    expect(quickLinksHeading.nextElementSibling).toBe(
+      screen.getByRole("navigation", { name: "Quick links" }),
+    );
+    expect(quickLinksColumn?.parentElement).toHaveClass("xl:grid-cols-5");
+  });
 });
