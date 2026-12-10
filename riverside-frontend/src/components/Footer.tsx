@@ -8,8 +8,8 @@ const quickLinks: { label: string; href: string }[] = [
   { label: "Donate", href: "/donate" },
   { label: "Member Dashboard", href: "/member" },
   { label: "Staff Dashboard", href: "/staff" },
-  { label: "About", href: "/" },
-  { label: "Contact", href: "/" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 /** Social media links with inline SVG icons. */

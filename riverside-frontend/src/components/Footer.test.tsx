@@ -59,4 +59,17 @@ describe("Footer quick links", () => {
     );
     expect(quickLinksColumn?.parentElement).toHaveClass("xl:grid-cols-5");
   });
+
+  it("routes About and Contact to their own pages", () => {
+    render(<DefaultFooter />);
+
+    expect(screen.getByRole("link", { name: "About" })).toHaveAttribute(
+      "href",
+      "/about",
+    );
+    expect(screen.getByRole("link", { name: "Contact" })).toHaveAttribute(
+      "href",
+      "/contact",
+    );
+  });
 });
