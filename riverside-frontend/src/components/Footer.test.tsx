@@ -39,6 +39,7 @@ describe("Footer quick links", () => {
     render(<DefaultFooter />);
 
     const hub = screen.getByText("Riverside Community Hub");
+    const hubBrandBlock = hub.parentElement;
     const quickLinksHeading = screen.getByRole("heading", {
       name: "Quick links",
     });
@@ -46,7 +47,7 @@ describe("Footer quick links", () => {
       name: "Programmes",
     });
 
-    const hubColumn = hub.closest("div");
+    const hubColumn = hubBrandBlock?.parentElement;
     const quickLinksColumn = quickLinksHeading.parentElement;
     const programmesColumn = programmesHeading.parentElement;
 
