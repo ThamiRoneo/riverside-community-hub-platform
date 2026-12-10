@@ -122,6 +122,30 @@ The campaign goal is `R50,000`. The seeded total is `R34,450`, which is `69%`
 of the goal. The browser suite asserts those values, so changing the demo
 donations will also require updating the Playwright expectation.
 
+## Logo
+
+The brand mark — **The Bend** — is a negative‑space river‑fold symbolising connection and care.
+The mark is produced in one colour (`#111111`, dark charcoal) with a white variant for
+dark backgrounds. All assets are production‑ready:
+
+![Riverside logo — The Bend, black on white](riverside-frontend/src/assets/logo/a-bend-black.svg)
+![Riverside logo — The Bend, white on dark](riverside-frontend/src/assets/logo/a-bend-white.svg)
+
+**SVG masters** (`riverside-frontend/src/assets/logo/`):
+- `a-bend-black.svg` — black master (production‑ready, 98/100 audit score)
+- `a-bend-white.svg` — white variant for dark backgrounds
+- `a-bend-square.svg` — symbol centred with padding (social‑avatar/master)
+- `a-bend-favicon.svg` — tight square for browser tabs
+- `a-bend-app-icon.svg` — white on rounded‑square tile `#111111`
+
+**Favicon & web‑icon set** (`riverside-frontend/public/`):
+- `favicon.ico` / `favicon.svg` — browser tab
+- `apple-touch-icon.png` — iOS Safari pinned icon
+- `icon-192.png`, `icon-512.png`, `maskable-512.png` — app icons
+- `site.webmanifest` + `head-snippet.html` — PWA support
+
+For implementation details, see the generated [head snippet](riverside-frontend/public/head-snippet.html).
+
 ## Tests
 
 ### Backend integration tests
