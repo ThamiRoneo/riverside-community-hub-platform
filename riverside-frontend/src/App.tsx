@@ -2,7 +2,9 @@ import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
+import AboutPage from "./pages/AboutPage";
 import AdminDashboard from "./pages/AdminDashboard";
+import ContactPage from "./pages/ContactPage";
 import DonatePage from "./pages/DonatePage";
 import FacilitiesPage from "./pages/FacilitiesPage";
 import HomePage from "./pages/HomePage";
@@ -18,6 +20,8 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
           <Route path="/programmes" element={<ProgrammesPage />} />
           <Route path="/facilities" element={<FacilitiesPage />} />
           <Route path="/donate" element={<DonatePage />} />
